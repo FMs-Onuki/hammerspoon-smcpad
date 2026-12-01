@@ -30,8 +30,11 @@ Sections, top to bottom:
    `showGrid` (⌥G), `toggleMinimize` (⌥M). All placements go through `setFrameRemembered` so ⌥- can undo
    pad moves too. Hotkeys are bound after `PAD_ACTION` (`MOD`, `WINDOW_KEYS`, `GRID_SIZE` in user settings).
 6. Presentation/screen actions: PowerPoint slide paging (`slide`), Notification Center.
-   Office edit key: ⌥Return sends F2 only while Word/Excel/PowerPoint is frontmost (`officeEditHotkey`,
+   Office edit key: ⌥Return sends F2 only while Word/Excel/PowerPoint is frontmost (`officeEditTap`, an `hs.eventtap`,
    enabled/disabled from a subscribed `hs.window.filter` so ⌥Return is not swallowed in other apps).
+   While an Excel cell is being edited (`excelIsEditing`, by the focused AX element's role) the
+   original ⌥Return is passed through untouched (line break in the cell). Do **not** go back to `hs.hotkey`:
+   it always swallows the key, and sending ⌃⌥Return instead did not insert a line break.
 7. `PAD_ACTION`: MIDI note number (36–51, ch 9) → action.
 8. MIDI wiring: `handleMidi`, `syncDevices`, `hs.midi.deviceCallback` (hot-plug).
 

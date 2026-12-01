@@ -56,7 +56,7 @@ local WINDOW_KEYS = {
 -- ⌥G のグリッドのマス目（横x縦）
 local GRID_SIZE = "6x4"
 
--- Word / Excel / PowerPoint が前面のときだけ、⌥+このキーで F2 を送る（Excel ならセル内編集）
+-- Word / Excel / PowerPoint が前面のときだけ、⌥+このキーで F2 を送る（Excel ならセル内編集。編集中はセル内改行）
 local OFFICE_EDIT_KEY = "return"
 
 -- ▲▲▲ 変更箇所ここまで ▲▲▲ ------------------------------------------
@@ -560,23 +560,53 @@ local function officeIsFront()
   return front ~= nil and officeBundleIDs[front:bundleID() or ""] == true
 end
 
-local officeEditHotkey
-officeEditHotkey = hs.hotkey.new(MOD, OFFICE_EDIT_KEY, function()
-  if officeIsFront() then
-    hs.eventtap.keyStroke({}, "f2", 0)
-  else
-    officeEditHotkey:disable()  -- 切り替えの通知が遅れて有効のまま残っていた場合の保険
-  end
+-- ⌥Return は Excel のセル内改行でもあるので、常に F2 に置き換えると改行できなくなる。
+-- フォーカス中の要素の種類で見分ける。実機で確認した値は、セルを選択しただけなら AXLayoutArea、
+-- セルの編集中なら AXTextArea（AXIdentifier は XLIncellEditor）。
+-- AXLayoutArea にも AXSelectedTextRange があるので、選択範囲の有無では見分けられない。
+-- 要素を取れないときは編集中とみなさない（F2 を送る）。
+local EDITING_ROLES = { AXTextArea = true, AXTextField = true }
+
+local function excelIsEditing()
+  local front = hs.application.frontmostApplication()
+  if not front or not hs.fnutils.contains(APPS.excel.bundleIDs, front:bundleID()) then return false end
+
+  local appElement = hs.axuielement.applicationElement(front)
+  local focused = appElement and appElement:attributeValue("AXFocusedUIElement")
+  local role = focused and focused:attributeValue("AXRole")
+  if DEBUG then print("[Office] Excel のフォーカス: " .. tostring(role)) end
+  return EDITING_ROLES[role or ""] == true
+end
+
+-- hs.hotkey は押したキーを必ず奪い、代わりに ⌃⌥Return を送っても Excel では改行できなかった。
+-- そのため hs.eventtap で受け、編集中は押された ⌥Return に手を加えず Excel へ通す。
+-- 有効な間はすべてのキー入力がここを通るので、重い判定（excelIsEditing）は ⌥Return のときだけ行う。
+local eventTypes = hs.eventtap.event.types
+local eventProps = hs.eventtap.event.properties
+local sentF2 = false  -- 直前に押した ⌥Return を F2 に置き換えたか
+
+local officeEditTap = hs.eventtap.new({ eventTypes.keyDown }, function(event)
+  if event:getKeyCode() ~= hs.keycodes.map[OFFICE_EDIT_KEY] then return false end
+  if not event:getFlags():containExactly(MOD) or not officeIsFront() then return false end
+
+  -- 押しっぱなしの繰り返しは、最初に押したときの扱いに合わせる。
+  -- 毎回判定すると、F2 で編集に入った直後の繰り返しが改行になってしまう。
+  if event:getProperty(eventProps.keyboardEventAutorepeat) ~= 0 then return sentF2 end
+
+  sentF2 = not excelIsEditing()
+  if sentF2 then hs.eventtap.keyStroke({}, "f2", 0) end
+  return sentF2  -- true なら ⌥Return を止め、false ならそのままアプリへ通す
 end)
 
 -- 前面のアプリが Office のときだけ有効にする。
 -- ウィンドウを切り替えると「前のウィンドウから外れた」「次のウィンドウに入った」の順番が
 -- 前後することがあるので、どちらの通知でも前面のアプリを見て決め直す。
+-- officeEditTap はこの関数（ウィンドウフィルタが保持する）から参照されるので、回収されない。
 local function syncOfficeEditKey()
   if officeIsFront() then
-    officeEditHotkey:enable()
+    officeEditTap:start()
   else
-    officeEditHotkey:disable()
+    officeEditTap:stop()
   end
 end
 
