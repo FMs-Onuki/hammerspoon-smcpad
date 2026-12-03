@@ -36,6 +36,7 @@ local APPS = {
   notes      = { name = "Notes",              bundleIDs = { "com.apple.Notes" } },
   powerpoint = { name = "Microsoft PowerPoint", bundleIDs = { "com.microsoft.Powerpoint" } },  -- スライド送り / ⌥Return 用
   word       = { name = "Microsoft Word",     bundleIDs = { "com.microsoft.Word" } },        -- ⌥Return 用
+  finder     = { name = "Finder",             bundleIDs = { "com.apple.finder" } },
 }
 
 -- ---------------------------------------------------------------------
@@ -447,7 +448,7 @@ end
 -- プレゼン / 画面操作
 -- ---------------------------------------------------------------------
 
--- PowerPoint のスライドを前後に送る。
+-- PowerPoint のスライドを送る（slide("pageup") で前に戻すことも可能）。
 -- キーは PowerPoint 宛てに送るので、他のアプリを前面にしていても効く。
 -- 矢印キーではなく PageUp/PageDown を使う: 矢印だと編集画面でテキスト選択中に
 -- カーソル移動になってしまうが、PageUp/PageDown は編集画面でもスライドショー中でもページが変わる。
@@ -468,7 +469,6 @@ local function slide(key)
   end
 end
 
-local prevSlide = slide("pageup")
 local nextSlide = slide("pagedown")
 
 -- 通知センターを開く。AppleScript方式はオートメーション権限や項目名で弾かれやすいので、
@@ -491,7 +491,7 @@ end
 -- ---------------------------------------------------------------------
 -- 実機の並びは MPC/ドラム式（36が左下、行ごとに上へ）:
 --
---   上段  [48 スライド←]     [49 スライド→]     [50 別モニターへ移動] [51 通知センター]   ← プレゼン/画面
+--   上段  [48 Finder]        [49 スライド→]     [50 別モニターへ移動] [51 通知センター]   ← プレゼン/画面
 --   3段目 [44 左に配置]      [45 右に配置]      [46 最大化]           [47 モニター内巡回] ← ウィンドウ操作
 --   2段目 [40 Slack]         [41 ブラウザ]      [42 Claude]           [43 メモ]           ← 連絡/情報
 --   下段  [36 VSCode]        [37 PyCharm]       [38 Excel]            [39 Sourcetree]     ← 開発
@@ -514,7 +514,7 @@ local PAD_ACTION = {
   [46] = maximize,
   [47] = cycleFrontmostOnScreen,
   -- 上段: プレゼン / 画面
-  [48] = prevSlide,
+  [48] = focus(APPS.finder),
   [49] = nextSlide,
   [50] = moveToNextScreen,
   [51] = openNotificationCenter,
