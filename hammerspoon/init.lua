@@ -33,10 +33,11 @@ local APPS = {
   slack      = { name = "Slack",              bundleIDs = { "com.tinyspeck.slackmacgap" } },
   browser    = { name = "Google Chrome",      bundleIDs = { "com.google.Chrome" } },
   claude     = { name = "Claude",             bundleIDs = { "com.anthropic.claudefordesktop" } },
-  notes      = { name = "Notes",              bundleIDs = { "com.apple.Notes" } },
+  obsidian   = { name = "Obsidian",           bundleIDs = { "md.obsidian" } },
   powerpoint = { name = "Microsoft PowerPoint", bundleIDs = { "com.microsoft.Powerpoint" } },  -- スライド送り / ⌥Return 用
   word       = { name = "Microsoft Word",     bundleIDs = { "com.microsoft.Word" } },        -- ⌥Return 用
   finder     = { name = "Finder",             bundleIDs = { "com.apple.finder" } },
+  zed        = { name = "Zed",                bundleIDs = { "dev.zed.Zed" } },
 }
 
 -- ---------------------------------------------------------------------
@@ -469,7 +470,7 @@ local function slide(key)
   end
 end
 
-local nextSlide = slide("pagedown")
+-- いまはパッドに割り当てていない（49 は Zed に変更）。戻すときは slide("pagedown") を割り当てる。
 
 -- 通知センターを開く。AppleScript方式はオートメーション権限や項目名で弾かれやすいので、
 -- メニューバー右端（時計）を直接クリックする。必要権限はアクセシビリティのみ。
@@ -491,9 +492,9 @@ end
 -- ---------------------------------------------------------------------
 -- 実機の並びは MPC/ドラム式（36が左下、行ごとに上へ）:
 --
---   上段  [48 Finder]        [49 スライド→]     [50 別モニターへ移動] [51 通知センター]   ← プレゼン/画面
+--   上段  [48 Finder]        [49 Zed]           [50 別モニターへ移動] [51 通知センター]   ← アプリ/画面
 --   3段目 [44 左に配置]      [45 右に配置]      [46 最大化]           [47 モニター内巡回] ← ウィンドウ操作
---   2段目 [40 Slack]         [41 ブラウザ]      [42 Claude]           [43 メモ]           ← 連絡/情報
+--   2段目 [40 Slack]         [41 ブラウザ]      [42 Claude]           [43 Obsidian]       ← 連絡/情報
 --   下段  [36 VSCode]        [37 PyCharm]       [38 Excel]            [39 Sourcetree]     ← 開発
 --
 -- 手前（下段）ほど使用頻度の高い開発系、奥（上段）ほど画面全体に効く操作。
@@ -507,7 +508,7 @@ local PAD_ACTION = {
   [40] = focus(APPS.slack),
   [41] = focus(APPS.browser),
   [42] = focus(APPS.claude),
-  [43] = focus(APPS.notes),
+  [43] = focus(APPS.obsidian),
   -- 3段目: ウィンドウ操作
   [44] = snap("left"),
   [45] = snap("right"),
@@ -515,7 +516,7 @@ local PAD_ACTION = {
   [47] = cycleFrontmostOnScreen,
   -- 上段: プレゼン / 画面
   [48] = focus(APPS.finder),
-  [49] = nextSlide,
+  [49] = focus(APPS.zed),
   [50] = moveToNextScreen,
   [51] = openNotificationCenter,
 }
